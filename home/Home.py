@@ -560,45 +560,44 @@ else:
                                         col2.plotly_chart(fig, use_container_width=True)
 
                         st.subheader("Funders", anchor=False)
-                        with st.expander('Results', expanded= True):
+                        with st.expander('Results', expanded=True):
                             st.write('**Funders**')
-                            if selected_statuses:
-                                funders_df = filtered_raw_df.explode('grants').reset_index(drop=True)
-                                outputs_associated_with_funders = filtered_raw_df[
-                                    filtered_raw_df['grants'].notna() & filtered_raw_df['grants'].astype(bool)
-                                ]
-                                num_outputs_associated_with_funders = len(outputs_associated_with_funders)
-                            else:
-                                funders_df = merged_df.explode('grants').reset_index(drop=True)
-                                outputs_associated_with_funders = merged_df[
-                                    merged_df['grants'].notna() & merged_df['grants'].astype(bool)
-                                ]
-                                num_outputs_associated_with_funders = len(outputs_associated_with_funders)
-                            funders_df = pd.json_normalize(funders_df['grants']).reset_index(drop=True)
-                            if funders_df.empty:
+                            source_df = filtered_raw_df if selected_statuses else merged_df
+
+                            if 'grants' not in source_df.columns:
                                 st.warning('No funder found')
                             else:
-                                funders_df = funders_df["funder_display_name"].value_counts().reset_index()
-                                funders_df.columns = ["Funder name", "Count"]
-                                no_funders = funders_df['Funder name'].nunique()
-                                st.write(f'{no_funders} funders found associated with {num_outputs_associated_with_funders} output(s)')                   
-                                table_view = st.toggle('Display all funders as a table', key='funder')
-                                if table_view:
-                                    st.dataframe(funders_df, hide_index=True,  use_container_width=False)
+                                funders_df = source_df.explode('grants').reset_index(drop=True)
+                                outputs_associated_with_funders = source_df[
+                                    source_df['grants'].notna() & source_df['grants'].astype(bool)
+                                ]
+                                num_outputs_associated_with_funders = len(outputs_associated_with_funders)
+                                funders_df = pd.json_normalize(funders_df['grants']).reset_index(drop=True)
+
+                                if funders_df.empty:
+                                    st.warning('No funder found')
                                 else:
-                                    funders_df = funders_df.head(10)
-                                    fig = px.bar(funders_df.sort_values("Count", ascending=True),
-                                                x="Count", y="Funder name",
-                                                orientation='h',
-                                                title="Top 10 Number of Funders",
-                                                labels={"Count": "Number of Funders", "Funder name": "Funder name"},
-                                                color_discrete_sequence=["#636EFA"])
-                                    fig.update_layout(
-                                        yaxis=dict(
-                                            tickfont=dict(size=14)  # Adjust size as needed
+                                    funders_df = funders_df["funder_display_name"].value_counts().reset_index()
+                                    funders_df.columns = ["Funder name", "Count"]
+                                    no_funders = funders_df['Funder name'].nunique()
+                                    st.write(f'{no_funders} funders found associated with {num_outputs_associated_with_funders} output(s)')
+                                    table_view = st.toggle('Display all funders as a table', key='funder')
+                                    if table_view:
+                                        st.dataframe(funders_df, hide_index=True, use_container_width=False)
+                                    else:
+                                        funders_df = funders_df.head(10)
+                                        fig = px.bar(funders_df.sort_values("Count", ascending=True),
+                                                    x="Count", y="Funder name",
+                                                    orientation='h',
+                                                    title="Top 10 Number of Funders",
+                                                    labels={"Count": "Number of Funders", "Funder name": "Funder name"},
+                                                    color_discrete_sequence=["#636EFA"])
+                                        fig.update_layout(
+                                            yaxis=dict(
+                                                tickfont=dict(size=14)
+                                            )
                                         )
-                                    )
-                                    st.plotly_chart(fig, use_container_width=True)
+                                        st.plotly_chart(fig, use_container_width=True)
 
                         # st.subheader("Datasets", anchor=False)
                         # with st.expander('Results', expanded= True):
