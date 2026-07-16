@@ -658,7 +658,7 @@ else:
                                 citation_count = filtered_raw_df['cited_by_count'].sum()
                                 st.metric(label='Citation count', value=citation_count, border=True)   
                             with col3:
-                                fwci = filtered_raw_df['fwci'].mean().round(2)
+                                fwci = round(filtered_raw_df['fwci'].mean(), 2)
                                 st.metric(label='Field Weighted Citation Impact mean', value=fwci, border=True)
                             with col4:
                                 num_authors = filtered_raw_df['author_count'].sum()
