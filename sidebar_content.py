@@ -1,5 +1,4 @@
 import streamlit as st
-import streamlit.components.v1 as components
 from copyright import display_custom_license, cc_by_licence_image
 
 def sidebar_content():
