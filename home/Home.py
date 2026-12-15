@@ -5,7 +5,7 @@ import streamlit as st
 
 from dashboard import render_dashboard
 from openalex_utils import budget_spent, clean_doi, fetch_works, outputs_table
-from search_reset import reset_button, uploader_key
+from search_reset import clean_address_after_reset, reset_button, uploader_key
 from share_link import load_shared_search, share_box
 from sidebar_content import sidebar_content
 
@@ -114,6 +114,7 @@ dois = st.session_state.get("search_dois")
 if not dois:
     # A results tab left in the address would make the next search open on that tab
     st.query_params.pop("tab", None)
+    clean_address_after_reset()
     search_form()
     st.stop()
 

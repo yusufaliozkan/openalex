@@ -16,6 +16,32 @@ def _reset():
     clear_link_params()
     st.session_state.pop(TAB_KEY, None)       # back to the first tab
     st.query_params.pop("tab", None)
+    st.session_state["_just_reset"] = True    # the next run also cleans the address in the browser
+
+
+# On Streamlit Community Cloud the app runs in a frame inside the streamlit.app page, and that
+# outer page can keep showing the old address after the app has cleared it. This fixed script
+# (no user input goes into it) removes the search parameters from both addresses.
+_CLEAN_ADDRESS = """<script>
+(function () {
+  function clean(w) {
+    try {
+      var u = new URL(w.location.href);
+      ["id", "q", "tab"].forEach(function (k) { u.searchParams.delete(k); });
+      if (u.href !== w.location.href) w.history.replaceState(w.history.state, "", u.pathname + u.search + u.hash);
+    } catch (e) { /* the outer page may not be reachable: nothing to do */ }
+  }
+  clean(window);
+  if (window.parent !== window) clean(window.parent);
+  if (window.top !== window && window.top !== window.parent) clean(window.top);
+})();
+</script>"""
+
+
+def clean_address_after_reset():
+    """Call on the search form page: after a Reset, make sure the browser's address is clean."""
+    if st.session_state.pop("_just_reset", False):
+        st.html(_CLEAN_ADDRESS, unsafe_allow_javascript=True)
 
 
 def reset_button():
