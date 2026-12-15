@@ -1,9 +1,10 @@
 """Reset button: clears the DOIs, the results, the filters and the shared link."""
 import streamlit as st
 
+from dashboard import TAB_KEY
 from share_link import clear_link_params
 
-RESULT_KEYS = ["search_dois", "doi_input", "dedupe", "f_years", "f_types", "f_oa", "topic_level", "all_view", "unpaywall_on", "tab"]
+RESULT_KEYS = ["search_dois", "doi_input", "dedupe", "f_years", "f_types", "f_oa", "topic_level", "all_view", "unpaywall_on"]
 
 
 def _reset():
@@ -13,8 +14,8 @@ def _reset():
             del st.session_state[key]
     st.session_state["upload_nonce"] = st.session_state.get("upload_nonce", 0) + 1
     clear_link_params()
-    if "tab" in st.query_params:
-        del st.query_params["tab"]
+    st.session_state.pop(TAB_KEY, None)       # back to the first tab
+    st.query_params.pop("tab", None)
 
 
 def reset_button():

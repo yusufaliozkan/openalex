@@ -11,7 +11,7 @@ from sidebar_content import sidebar_content
 
 st.set_page_config(layout="wide",
                    page_title="OpenAlex DOI Search Tool",
-                   page_icon="https://openalex.org/img/openalex-logo-icon-black-and-white.ea51cede.png",
+                   page_icon=":material/manage_search:",
                    initial_sidebar_state="auto")
 
 MAX_DOIS = 700
@@ -112,6 +112,8 @@ def search_form():
 
 dois = st.session_state.get("search_dois")
 if not dois:
+    # A results tab left in the address would make the next search open on that tab
+    st.query_params.pop("tab", None)
     search_form()
     st.stop()
 

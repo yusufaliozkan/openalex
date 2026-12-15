@@ -2,20 +2,8 @@ import streamlit as st
 from copyright import display_custom_license, cc_by_licence_image
 
 def sidebar_content():
-    st.logo(
-        image='https://upload.wikimedia.org/wikipedia/commons/e/e3/OpenAlex_logo_2021.svg',
-        # icon_image='https://upload.wikimedia.org/wikipedia/commons/e/e3/OpenAlex_logo_2021.svg'
-        )
 
     with st.sidebar:
-        # st.markdown(
-        #     """
-        #     <a href="https://www.imperial.ac.uk">
-        #         <img src="https://upload.wikimedia.org/wikipedia/commons/e/e3/OpenAlex_logo_2021.svg" width="150">
-        #     </a>
-        #     """,
-        #     unsafe_allow_html=True
-        # )
         st.header("OpenAlex DOI Search Tool",anchor=False)  
         with st.expander('Licence'):  
             display_custom_license()

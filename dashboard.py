@@ -43,8 +43,25 @@ def counts(series, label, value="Outputs"):
     return s.value_counts().rename_axis(label).reset_index(name=value)
 
 
+CLICK_HINT = "<br><span style='font-size:11px'>👆 Click to list these outputs</span>"
+
+
+def _add_click_hint(fig):
+    """Add 'Click to list these outputs' to the chart's hover popups."""
+    for trace in fig.data:
+        template = trace.hovertemplate
+        if template and CLICK_HINT not in template:
+            if "<extra>" in template:
+                i = template.index("<extra>")
+                trace.hovertemplate = template[:i] + CLICK_HINT + template[i:]
+            else:
+                trace.hovertemplate = template + CLICK_HINT
+    return fig
+
+
 def clickable(fig, key, axis="x"):
     """Draw a chart whose bars can be clicked; returns the clicked labels."""
+    _add_click_hint(fig)
     event = st.plotly_chart(fig, width="stretch", on_select="rerun", selection_mode="points", key=key,
                             config={"displayModeBar": False})
     try:
@@ -296,7 +313,7 @@ def tab_authors(df, found):
         fig = px.choropleth(on_map, locations="ISO3", color="Outputs", custom_data=["Country"],
                             color_continuous_scale=["#c6dbef", "#6baed6", "#2171b5", "#08306b"],
                             projection="natural earth")
-        fig.update_traces(hovertemplate="<b>%{customdata[0]}</b><br>%{z} outputs<extra></extra>",
+        fig.update_traces(hovertemplate="<b>%{customdata[0]}</b><br>%{z} outputs" + CLICK_HINT + "<extra></extra>",
                           marker_line_color="white", marker_line_width=0.5)
         fig.update_geos(showframe=False, showcoastlines=False, showcountries=True, countrycolor="white",
                         showland=True, landcolor="#e5e5e5", showocean=False, showlakes=False,
@@ -444,6 +461,18 @@ def tab_all(df, found):
 
 # ── The dashboard ───────────────────────────────────────────────────────────────
 
+TAB_KEY = "results_tab"
+
+
+def _sync_tab_to_address():
+    """Called when the user switches tab: record it in the address (the first tab isn't shown)."""
+    tab = st.session_state.get(TAB_KEY)
+    if tab and tab != TABS[0]:
+        st.query_params["tab"] = tab
+    else:
+        st.query_params.pop("tab", None)
+
+
 @st.fragment
 def render_dashboard(outputs, found):
     """outputs: one row per OpenAlex record (from outputs_table); found: the raw records."""
@@ -514,10 +543,21 @@ def render_dashboard(outputs, found):
     # While a tab loads, its area is briefly empty. Without a minimum height the page would
     # shrink for a moment and the browser would scroll up, away from the tabs.
     st.html("<style>[data-testid='stTabs'] [role='tabpanel'] { min-height: 100vh; }</style>")
-    if st.query_params.get("tab") not in TABS:     # e.g. an old link to the removed Overview tab
+    # Tell people the charts can be clicked: a notice above the tabs, and a toast once per session
+    st.info("**The charts are interactive.** Click a bar, or a country on the map, to list the outputs "
+            "behind it. Click another bar to change the list, or double-click the chart to clear it.",
+            icon=":material/touch_app:")
+    if not st.session_state.get("_click_tip_shown"):
+        st.session_state["_click_tip_shown"] = True
+        st.toast("Tip: click a bar in any chart, or a country on the map, to see the outputs behind it.",
+                 icon=":material/touch_app:", duration="long")
+    # The open tab is kept in the address (&tab=Funders) so a copied link opens on it. This is
+    # synced by hand rather than with bind="query-params", so that Reset can clear it.
+    linked = st.query_params.get("tab")
+    if linked is not None and linked not in TABS:      # e.g. an old link to the removed Overview tab
         st.query_params.pop("tab", None)
-        st.session_state.pop("tab", None)
-    tabs = st.tabs(TABS, key="tab", bind="query-params", on_change="rerun")
+        linked = None
+    tabs = st.tabs(TABS, key=TAB_KEY, default=linked, on_change=_sync_tab_to_address)
     renderers = {
         "Open access": lambda: tab_open_access(df),
         "Citations & impact": lambda: tab_citations(df),
