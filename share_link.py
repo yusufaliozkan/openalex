@@ -146,9 +146,9 @@ def clear_link_params():
             del st.query_params[k]
 
 
-def load_shared_search(text_key, extra_state=None):
-    """On the first run of a session opened from a shared link, fill in the DOIs and
-    start the search. Shows a notice if the link can't be used."""
+def load_shared_search():
+    """On the first run of a session opened from a shared link, load its DOIs so the
+    page goes straight to the results. Shows a notice if the link can't be used."""
     flag = "_shared_link_loaded"
     if st.session_state.get(flag):
         return
@@ -177,10 +177,7 @@ def load_shared_search(text_key, extra_state=None):
         _saved_ids().add(sid)
     else:
         return
-    st.session_state[text_key] = "\n".join(dois)
-    st.session_state["status_expanded"] = True
-    for key, value in (extra_state or {}).items():
-        st.session_state[key] = value
+    st.session_state["search_dois"] = dois
 
 
 def _base_url():

@@ -16,7 +16,7 @@ import streamlit as st
 
 from openalex_utils import MAILTO, _secret, authorships_table, list_table, raw_table
 
-TABS = ["Overview", "Open access", "Citations & impact", "Journals & publishers",
+TABS = ["Open access", "Citations & impact", "Journals & publishers",
         "Authors & affiliations", "Topics & SDGs", "Funders", "All results"]
 BAR = "#1f77b4"
 OA_COLOURS = {"gold": "#e6b800", "diamond": "#7fb3d5", "green": "#2ca02c", "hybrid": "#1f77b4",
@@ -102,36 +102,6 @@ def country_name(code):
 
 # ── Tabs ────────────────────────────────────────────────────────────────────────
 
-def tab_overview(df):
-    col1, col2 = st.columns([3, 2])
-    with col1:
-        years = counts(df["Year"], "Year").sort_values("Year")
-        fig = px.bar(years, x="Year", y="Outputs", title="Outputs by publication year")
-        fig.update_layout(margin=dict(t=50, b=10), xaxis_type="category")
-        fig.update_traces(marker_color=BAR)
-        picked_year = clickable(fig, "ov_year")
-    with col2:
-        picked_type = clickable(hbar(counts(df["Type"], "Type"), "Type", "Outputs", "Outputs by type"),
-                                "ov_type", axis="y")
-    show_clicked(df, picked_year, "Year", f"Published in {join(picked_year)}" if picked_year else None)
-    show_clicked(df, picked_type, "Type")
-
-    col1, col2 = st.columns(2)
-    with col1:
-        oa = counts(df["OA status"], "OA status")
-        oa["OA status"] = pd.Categorical(oa["OA status"], [s for s in OA_ORDER if s in set(oa["OA status"])] +
-                                         [s for s in oa["OA status"] if s not in OA_ORDER])
-        fig = px.bar(oa.sort_values("OA status"), x="OA status", y="Outputs", color="OA status",
-                     color_discrete_map=OA_COLOURS, title="Open access status")
-        fig.update_layout(showlegend=False, margin=dict(t=50, b=10))
-        picked_oa = clickable(fig, "ov_oa")
-    with col2:
-        picked_src = clickable(hbar(counts(df["Source"], "Source"), "Source", "Outputs",
-                                    "Top sources (journals, repositories, ...)", top=10), "ov_src", axis="y")
-    show_clicked(df, picked_oa, "OA status", f"OA status: {join(picked_oa)}" if picked_oa else None)
-    show_clicked(df, picked_src, "Source")
-
-
 def tab_open_access(df):
     n = len(df)
     oa = df["Open access"].eq("Open access")
@@ -151,15 +121,9 @@ def tab_open_access(df):
         fig.update_layout(showlegend=False, yaxis_title=None, margin=dict(t=50, b=10))
         picked = clickable(fig, "oa_status", axis="y")
     with col2:
-        by_year = df.dropna(subset=["Year"]).groupby(["Year", "OA status"]).size().reset_index(name="Outputs")
-        fig = px.bar(by_year, x="Year", y="Outputs", color="OA status", color_discrete_map=OA_COLOURS,
-                     category_orders={"OA status": OA_ORDER}, title="Open access status by year")
-        fig.update_layout(xaxis_type="category", margin=dict(t=50, b=10), legend_title=None)
-        st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+        lic = counts(df["Licence"].fillna("No licence"), "Licence")
+        picked_lic = clickable(hbar(lic, "Licence", "Outputs", "Licences", top=15), "oa_lic", axis="y")
     show_clicked(df, picked, "OA status", f"OA status: {join(picked)}" if picked else None)
-
-    lic = counts(df["Licence"].fillna("No licence"), "Licence")
-    picked_lic = clickable(hbar(lic, "Licence", "Outputs", "Licences", top=15), "oa_lic", axis="y")
     show_clicked(df.assign(Licence=df["Licence"].fillna("No licence")), picked_lic, "Licence")
 
     with st.expander("Open access details for every output"):
@@ -547,9 +511,14 @@ def render_dashboard(outputs, found):
     download(df.drop(columns=["Duplicate DOI"], errors="ignore"), "openalex_results.csv",
              "Download results (CSV)", key="dl_main")
 
+    # While a tab loads, its area is briefly empty. Without a minimum height the page would
+    # shrink for a moment and the browser would scroll up, away from the tabs.
+    st.html("<style>[data-testid='stTabs'] [role='tabpanel'] { min-height: 100vh; }</style>")
+    if st.query_params.get("tab") not in TABS:     # e.g. an old link to the removed Overview tab
+        st.query_params.pop("tab", None)
+        st.session_state.pop("tab", None)
     tabs = st.tabs(TABS, key="tab", bind="query-params", on_change="rerun")
     renderers = {
-        "Overview": lambda: tab_overview(df),
         "Open access": lambda: tab_open_access(df),
         "Citations & impact": lambda: tab_citations(df),
         "Journals & publishers": lambda: tab_sources(df),
